@@ -41,7 +41,9 @@ export default class ErrorMessage {
                         errorContents.push(pieces.join(" "));
                     }
                 }
-            } else if (errorMessages instanceof Object) {
+            } else if (errors !== null && typeof errors === "object") {
+                // xml2js 0.5 builds objects with Object.create(null), so the old `instanceof Object` check was
+                // always false and a single <error> was dropped. Check the error object itself instead.
                 const pieces = this.combineErrorMessageElements(errors);
                 errorContents.push(pieces.join(" "));
             }

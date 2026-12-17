@@ -579,4 +579,62 @@ describe("Result", () => {
 
         chai.assert.equal(result.key, "C1234");
     });
+    it("should keep the error number and description of a single error", () => {
+        // Given a failed result with one XL03000010 error
+        const xml = singleErrorResponseXml();
+
+        // When the response is parsed
+        const result = new OnlineResponse(xml).results[0];
+
+        // Then the result keeps the error number and description
+        chai.assert.deepEqual(result.errors, ["XL03000010 Concurrent request in process"]);
+    });
+    it("should throw the text of a single error for result status as failure", () => {
+        // Given a failed result with one XL03000010 error
+        const result = new OnlineResponse(singleErrorResponseXml()).results[0];
+
+        // When the status is checked, then the message names the error, not only the control ID
+        chai.assert.throws(
+            () => result.ensureStatusSuccess(),
+            ResultException,
+            "Result status: failure for Control ID: create-bill - XL03000010 Concurrent request in process",
+        );
+    });
 });
+
+/** Builds a response with one failed create-bill result that has a single XL03000010 error. */
+function singleErrorResponseXml(): string {
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<response>
+    <control>
+        <status>success</status>
+        <senderid>testsenderid</senderid>
+        <controlid>ControlIdHere</controlid>
+        <uniqueid>false</uniqueid>
+        <dtdversion>3.0</dtdversion>
+    </control>
+    <operation>
+        <authentication>
+            <status>success</status>
+            <userid>fakeuser</userid>
+            <companyid>fakecompany</companyid>
+            <locationid></locationid>
+            <sessiontimestamp>2026-12-17T10:00:00+00:00</sessiontimestamp>
+            <sessiontimeout>2026-12-17T11:00:00+00:00</sessiontimeout>
+        </authentication>
+        <result>
+            <status>failure</status>
+            <function>create</function>
+            <controlid>create-bill</controlid>
+            <errormessage>
+                <error>
+                    <errorno>XL03000010</errorno>
+                    <description>Concurrent request in process</description>
+                    <description2></description2>
+                    <correction></correction>
+                </error>
+            </errormessage>
+        </result>
+    </operation>
+</response>`;
+}
